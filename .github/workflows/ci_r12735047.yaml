@@ -14,10 +14,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -42,14 +42,14 @@ jobs:
 
       - name: Upload test results artifact
         if: always() && hashFiles('reports/vitest.junit.xml') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vitest-junit-report
           path: reports/vitest.junit.xml
 
       - name: Publish test results
         if: always() && hashFiles('reports/vitest.junit.xml') != ''
-        uses: dorny/test-reporter@v2
+        uses: dorny/test-reporter@v3
         with:
           name: Vitest Results
           path: reports/vitest.junit.xml
