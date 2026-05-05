@@ -122,18 +122,40 @@ jobs:
 
 ## 5. 失敗案例說明
 
-我建議用「Prettier 格式錯誤」做失敗案例，操作最簡單：
+本次報告採用「測試失敗」作為 failure case，做法是在 `test/app.test.ts` 新增一個故意不符合目前程式實作的測試：
 
-1. 故意把任一 `.ts` 或 `.yaml` 檔案排版改亂，例如少縮排或改成不符合 Prettier 的格式。
-2. `git push` 後，workflow 會在 `Run Prettier check` 失敗。
-3. 在 GitHub Actions 頁面擷取 failed 截圖。
-4. 執行 `npm run format` 修正格式。
-5. 再次 `git push`，workflow 應恢復成功。
+```ts
+it('GET /health returns detailed health metadata', async () => {
+  const app = buildApp({ logger: false });
+  const response = await app.inject({
+    method: 'GET',
+    url: '/health'
+  });
 
-也可以改用其他失敗案例：
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toEqual({
+    status: 'ok',
+    service: 'my-app',
+    version: 'dev'
+  });
+  await app.close();
+});
+```
 
-- TypeScript 型別錯誤：故意把變數指定成錯誤型別，讓 `npm run typecheck` 失敗。
-- 測試失敗：故意改壞 `test/app.test.ts` 的預期值，讓 `npm run test:ci` 失敗。
+目前 `src/app.ts` 中的 `/health` route 只會回傳：
+
+```ts
+{ status: 'ok' }
+```
+
+因此在執行 `npm run test:ci` 時，Vitest 會出現 assertion failure，指出預期值包含 `service` 與 `version`，但實際回傳結果沒有這兩個欄位。這個失敗案例的優點是原因明確、容易重現，而且在 GitHub Actions 中可以直接看到是哪一個 test case 失敗。
+
+操作流程如下：
+
+1. 保留上述失敗測試並 push 到 GitHub。
+2. workflow 會在 `Run tests` 這個步驟失敗，整體 pipeline 顯示 failed。
+3. 在 GitHub Actions 頁面擷取 workflow failed 總覽，以及 `GET /health returns detailed health metadata` 的錯誤訊息畫面。
+4. 若要恢復成功，可以修改 `src/app.ts` 讓 `/health` 補上 `service` 與 `version` 欄位，或移除這個故意設計的失敗測試。
 
 ## 6. 本地驗證結果
 
